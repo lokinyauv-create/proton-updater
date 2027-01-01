@@ -3,7 +3,7 @@
 """Proton Updater window."""
 import os, subprocess, sys, threading, time
 from PySide6.QtCore import Property, QEvent, QEasingCurve, QObject, QPropertyAnimation, QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QDesktopServices, QLinearGradient, QPainter, QPainterPath
+from PySide6.QtGui import QIcon, QColor, QDesktopServices, QLinearGradient, QPainter, QPainterPath
 from PySide6.QtCore import QUrl
 from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QTextBrowser, QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel,
                                QLineEdit, QListWidget, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea, QVBoxLayout,
@@ -767,5 +767,12 @@ class Main(QWidget):
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
+    app.setApplicationName("proton-updater")
+    app.setDesktopFileName("proton-updater")
+    _ic = QIcon.fromTheme("proton-updater")
+    if _ic.isNull():
+        _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "proton-updater.svg")
+        _ic = QIcon(_p)
+    app.setWindowIcon(_ic)
     win = Main(); win.show()
     sys.exit(app.exec())

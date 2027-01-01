@@ -4,7 +4,7 @@
 set -euo pipefail
 systemctl --user disable --now proton-updater.timer 2>/dev/null || true
 rm -f ~/.config/systemd/user/proton-updater.{service,timer} ~/.local/bin/proton-updater ~/.local/bin/proton-updater-gui \
-      ~/.local/share/applications/proton-updater.desktop
+      ~/.local/share/applications/proton-updater.desktop ~/.local/share/icons/hicolor/scalable/apps/proton-updater.svg
 rm -rf ~/.local/share/proton-updater ~/.cache/proton-updater
 systemctl --user daemon-reload
 echo "Removed. (Settings kept in ~/.config/proton-updater — delete that folder too if you want.)"

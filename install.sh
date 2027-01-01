@@ -15,6 +15,9 @@ fi
 
 mkdir -p "$APP" ~/.local/bin ~/.local/share/applications ~/.config/systemd/user
 cp "$SRC"/protonupd.py "$SRC"/protonupd_gui.py "$SRC"/i18n.py "$SRC"/version.py "$SRC"/LICENSE "$APP"/
+cp "$SRC"/proton-updater.svg "$APP"/ 2>/dev/null || true
+mkdir -p ~/.local/share/icons/hicolor/scalable/apps
+cp "$SRC"/proton-updater.svg ~/.local/share/icons/hicolor/scalable/apps/
 cp "$SRC"/uninstall.sh "$APP"/ 2>/dev/null || true
 
 cat > ~/.local/bin/proton-updater <<EOW
@@ -37,7 +40,8 @@ Name[uk]=Оновлювач Proton
 Comment=Auto-update GE-Proton / proton-rtsp for Steam games
 Comment[uk]=Автооновлення GE-Proton / proton-rtsp для ігор Steam
 Exec=$HOME/.local/bin/proton-updater-gui
-Icon=system-software-update
+Icon=proton-updater
+StartupWMClass=proton-updater
 Categories=Game;Utility;
 EOW
 

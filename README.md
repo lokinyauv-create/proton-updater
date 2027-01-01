@@ -26,7 +26,7 @@ Then open **Proton Updater** from your application menu. You can also download [
 
 - **Auto-update switch** per game and a master switch in Settings; with it off you only get a 🔔 and an *Update now* button.
 - Checks for new releases every 12 hours (a systemd timer wakes it every 30 min).
-- Downloads **only from the authors' official GitHub releases** and **verifies sha512**. On a mismatch it installs nothing.
+- Downloads **only from the authors' official GitHub releases** and **verifies the sha512/sha256 checksum when the author publishes one**. On a mismatch it installs nothing; without a checksum the log says so.
 - Installs into `~/.local/share/Steam/compatibilitytools.d/`.
 - Switches the Proton of the games you pick in Steam (`config.vdf` → `CompatToolMapping`).
 - Add **any Steam game**; choose and **pin any older version**.
@@ -46,6 +46,10 @@ These are other people's projects; this tool only downloads their releases.
 ### Custom sources
 
 Need another Proton for another game? Open **Settings → Custom sources**, type a GitHub repository as `owner/repository` (for example the repo of Proton-CachyOS or Proton-EM) and add it. It then appears in the list when you add a game. The tool picks the Linux x86_64 archive (`.tar.gz`, `.tar.xz`, `.tar.zst` — the last one needs Python 3.14+) from each release, checks its sha256/sha512 file if the author published one, and reads the tool name from `compatibilitytool.vdf` inside the archive. Archives without that file are rejected.
+
+### Experimental: Unity memory-leak fix (`gcfix`)
+
+Off by default. For one game you can set `"gcfix": true` in `~/.config/proton-updater/config.json`; the updater then uses a copy of the Proton patched against a Wine bug (59333) that is suspected of making Unity games such as VRChat eat memory. **It needs a separate tool, `proton-gc-fix`, which is not published**, so for now this does nothing useful for others: without the tool the game stays on its current Proton and you get a message. Its effect in long sessions is not confirmed yet.
 
 ## How it works
 
@@ -73,7 +77,7 @@ It copies the app to `~/.local/share/proton-updater`, creates the commands `prot
 ```bash
 python3 -m unittest discover -s tests -v
 ```
-46 tests run the whole flow (new release → download → checksum → switch) against a fake GitHub and a temporary fake Steam folder; nothing touches your real Steam.
+47 tests run the whole flow (new release → download → checksum → switch) against a fake GitHub and a temporary fake Steam folder; nothing touches your real Steam.
 
 ## Limitations (honestly)
 

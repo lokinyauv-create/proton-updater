@@ -35,6 +35,7 @@ SOURCES = {
 }
 DEFAULT = {"games": {"438100": {"name": "VRChat", "source": "ge", "pin": None}},
            "keep": 2, "last_check": 0, "pending": {}, "lang": "auto", "custom": {}, "bell": {}, "notified_app": "", "auto_global": True}
+GCFIX = "-gcfix"   # copy of a Proton with the Unity memory-leak fix, made by proton-gc-fix
 NAMES = CONF.parent / "installed.json"   # archive url -> {dir, tool, src} (needed for custom sources)
 REPO_RE = re.compile(r"^[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+$")
 
@@ -378,7 +379,36 @@ def needs_update(appid, g, rel, cur=None):
     if g.get("pin"):
         return rel["tag"] != g["pin"] and rel["name"] != g["pin"]
     tool = names().get(rel["url"], {}).get("tool") or rel["name"]
-    return (cur or current_tool(appid)) != tool
+    return (cur or current_tool(appid) or "").removesuffix(GCFIX) != tool
+
+
+def tool_dir(tool):
+    """Folder of an installed tool (custom sources keep the author's folder name)."""
+    for v in names().values():
+        if v["tool"] == tool and (COMPAT / v["dir"]).exists():
+            return COMPAT / v["dir"]
+    return COMPAT / tool
+
+
+def gcfix_tool(c, g, src, rel, tool, log=print):
+    """The game wants the Unity memory-leak fix (Wine bug 59333): return the fixed copy of `tool`
+    (built once by proton-gc-fix), or None when it cannot be made — then the game stays where it is."""
+    exe = shutil.which("proton-gc-fix")
+    err = tr("gcfix_missing")
+    if exe:
+        log(tr("gcfix_build", name=tool))
+        r = subprocess.run([exe, "make", str(tool_dir(tool)), "--repo", SOURCES[src]["repo"], "--tag", rel["tag"]],
+                           capture_output=True, text=True)
+        out = r.stdout.strip().splitlines()
+        if r.returncode == 0 and out:
+            c.setdefault("gcfix_failed", {}).pop(tool, None)
+            return out[-1]
+        err = (r.stderr.strip().splitlines() or ["?"])[-1]
+    log(tr("gcfix_failed", name=tool, e=err))
+    if c.setdefault("gcfix_failed", {}).get(tool) != err:
+        notify(tr("notify_gcfix_failed", game=g["name"], name=tool))
+        c["gcfix_failed"][tool] = err
+    return None
 
 
 def newer_version(a, b):
@@ -496,6 +526,10 @@ def check(c, log=print, background=False):
             log(tr("log_norel", game=g["name"]))
             continue
         tool = install(rel, log, src if SOURCES[src].get("custom") else None)
+        if g.get("gcfix"):
+            tool = gcfix_tool(c, g, src, rel, tool, log)
+            if not tool:
+                continue
         if current_tool(appid) != tool:
             c["pending"][appid] = tool
             log(tr("log_new", game=g["name"], ver=tool))
@@ -527,6 +561,11 @@ def update_game(c, appid, log=print):
     if not rels:
         return
     tool = install(rels[0], log, g["source"] if SOURCES[g["source"]].get("custom") else None)
+    if g.get("gcfix"):
+        tool = gcfix_tool(c, g, g["source"], rels[0], tool, log)
+        if not tool:
+            save(c)
+            return
     g["pin"] = None
     if current_tool(appid) != tool:
         c["pending"][appid] = tool
@@ -538,6 +577,11 @@ def update_game(c, appid, log=print):
 
 def cleanup(c, log=print):
     used = {current_tool(a) for a in c["games"]} | set(c["pending"].values())
+    used |= {t.removesuffix(GCFIX) for t in used if t}          # a fixed copy keeps its original
+    for d in COMPAT.glob("*" + GCFIX):                           # fixed copies nobody uses any more
+        if internal_name(d) not in used and not (COMPAT / d.name.removesuffix(GCFIX)).exists():
+            shutil.rmtree(d, ignore_errors=True)
+            log(tr("removed_old", name=d.name))
     for src, s in SOURCES.items():
         if s.get("custom"):
             mine = sorted(((v["dir"], v["tool"]) for v in names().values() if v["src"] == src),
